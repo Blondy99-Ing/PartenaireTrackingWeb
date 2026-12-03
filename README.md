@@ -115,6 +115,22 @@ Service Recouvrement (Django REST Framework)
 
 **Distinction architecturale :** le service de synchronisation GPS/alertes et le service de recouvrement sont deux intégrations différentes. Le premier alimente le suivi opérationnel ; le second porte les règles financières et les échéances. Les versions et étapes de déploiement de ces composants peuvent différer ; leur présence dans l'écosystème ne prouve pas qu'ils ont tous été livrés simultanément lors de la première mise en service de FLEETRA V1.
 
+## Automatisation des coupures moteur en cas d'impayé
+
+L'espace partenaire ne se limite pas à afficher les paiements : il comprend une **intégration métier entre recouvrement et contrôle GPS**, visant à déclencher ou gérer les coupures moteur selon les règles associées aux échéances de leasing.
+
+### Chaîne fonctionnelle
+
+1. **Données financières de référence :** l'API Django Recouvrement expose les contrats, échéances et paiements. Cette API est développée par une autre équipe ; Patrick Blondy BIKA SAM a participé à sa conception et **réalisé son intégration à l'ancienne FLEETRA**.
+2. **Identification des impayés :** [`LeaseApiClientService.php`](app/Services/Leases/LeaseApiClientService.php) interroge notamment les échéances au statut `NON_PAYE`, filtrées par date, et valide les données reçues.
+3. **Règles d'exécution :** la plateforme associe les contrats aux véhicules et aux règles de coupure ; les modules historiques `LeaseCutoff*` assurent la préparation et le suivi des opérations.
+4. **Exécution et suivi :** la commande est transmise via les mécanismes GPS appropriés à cette génération, avec traçabilité des actions, traitements en attente et prise en compte des retours.
+5. **Réconciliation après paiement :** [`PartnerLeaseApiService.php`](app/Services/Leases/PartnerLeaseApiService.php) intègre les opérations sur contrats, paiements et échéances, ainsi que l'annulation de coupures en attente lors des paiements dans les parcours concernés.
+
+**Garde-fous métier à garantir :** contrôle du statut de paiement le plus récent, exemptions/pardons, prévention des commandes en double, traitement des indisponibilités API/GPS, permissions, journalisation et procédures de remise en service. Ces exigences ne signifient pas qu'elles sont toutes exhaustivement validées par des tests.
+
+Le moteur historique Laravel de FLEETRA V1 doit être distingué de **l'implémentation NestJS** de FLEETRA V2 : les deux générations ne partagent pas nécessairement les mêmes files, planificateurs ni paramètres d'activation.
+
 ## Périmètre et confidentialité
 
 Produit professionnel : les exemples publics, captures et études de cas doivent être autorisés et anonymisés avant diffusion. Ne pas exposer de secrets, données clients ou paramètres de production.
