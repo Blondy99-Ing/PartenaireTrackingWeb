@@ -15,7 +15,7 @@ Ce dépôt contient l'application Laravel du **portail partenaires** : tableaux 
 | **Backoffice interne** | Supervision et administration transversale | [ProxymTrackingWeb](https://github.com/Blondy99-Ing/ProxymTrackingWeb) |
 | **Portail partenaires** (ce dépôt) | Gestion opérationnelle et suivi côté partenaire | [PartenaireTrackingWeb](https://github.com/Blondy99-Ing/PartenaireTrackingWeb) |
 | **Service de synchronisation** | Transmission quasi temps réel des positions et alertes | [WebhookTempsReelTracking](https://github.com/Blondy99-Ing/WebhookTempsReelTracking) |
-| **Service de recouvrement** | API financière : contrats, échéances, paiements, pénalités et statistiques | [recouvrement](https://github.com/Proxymobility01/recouvrement) |
+| **Service de recouvrement** (développé par une autre équipe) | API financière : contrats, échéances, paiements, pénalités et statistiques ; intégrée au portail partenaire | [recouvrement](https://github.com/Proxymobility01/recouvrement) |
 
 ## Fonctionnalités identifiées
 
@@ -84,9 +84,11 @@ J'ai assuré la responsabilité du développement de l'ensemble de l'ancienne pl
 
 Cette responsabilité porte sur la réalisation technique globale et la cohérence des composants. Elle ne signifie pas nécessairement que chaque ligne de code a été écrite personnellement et n'affecte pas les droits de propriété intellectuelle du produit.
 
+**Concernant le service de recouvrement (Django) :** j'ai **participé à sa conception** et **assuré son intégration avec l'ancienne plateforme FLEETRA**, principalement via le portail partenaire et ses échanges API. **Je n'ai pas développé le service de recouvrement lui-même.** Celui-ci est un composant distinct, réalisé par d'autres développeurs. Ma responsabilité du développement global de FLEETRA V1 mentionnée ci-dessus concerne les trois composants FLEETRA (backoffice, portail partenaire et synchronisation GPS), **pas** le code source du service de recouvrement.
+
 ## Service métier connecté : recouvrement
 
-Le portail partenaire communique également avec une **API Django REST Framework dédiée au recouvrement**, hébergée dans un dépôt séparé : [Proxymobility01/recouvrement](https://github.com/Proxymobility01/recouvrement).
+Le portail partenaire, dont j'ai réalisé l'intégration avec le service de recouvrement, communique avec une **API Django REST Framework conçue avec ma participation mais développée par d'autres**, hébergée dans un dépôt séparé : [Proxymobility01/recouvrement](https://github.com/Proxymobility01/recouvrement).
 
 Cette API assure la gestion financière des opérations : **contrats et sous-contrats, échéances (leases), paiements espèces et Mobile Money, règles de génération, pénalités et statistiques**. Elle utilise notamment PostgreSQL, Redis, Keycloak et Django Q2.
 
