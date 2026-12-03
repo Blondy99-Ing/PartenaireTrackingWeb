@@ -8,13 +8,14 @@ FLEETRA V1 organise le suivi des véhicules entre un **backoffice interne** et d
 
 Ce dépôt contient l'application Laravel du **portail partenaires** : tableaux de bord, véhicules, chauffeurs, affectations, alertes, trajets, commandes GPS et fonctions de gestion de contrats.
 
-## Écosystème FLEETRA V1
+## Écosystème FLEETRA — composants liés
 
 | Composant | Rôle | Dépôt |
 | --- | --- | --- |
 | **Backoffice interne** | Supervision et administration transversale | [ProxymTrackingWeb](https://github.com/Blondy99-Ing/ProxymTrackingWeb) |
 | **Portail partenaires** (ce dépôt) | Gestion opérationnelle et suivi côté partenaire | [PartenaireTrackingWeb](https://github.com/Blondy99-Ing/PartenaireTrackingWeb) |
 | **Service de synchronisation** | Transmission quasi temps réel des positions et alertes | [WebhookTempsReelTracking](https://github.com/Blondy99-Ing/WebhookTempsReelTracking) |
+| **Service de recouvrement** | API financière : contrats, échéances, paiements, pénalités et statistiques | [recouvrement](https://github.com/Proxymobility01/recouvrement) |
 
 ## Fonctionnalités identifiées
 
