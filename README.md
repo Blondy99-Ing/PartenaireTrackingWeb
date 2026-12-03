@@ -75,8 +75,16 @@ L'application conserve une logique d'accès et de cache **scopée par partenaire
 
 Les anciennes notes de migration du dashboard partenaire ont été conservées dans [docs/notes-migration-historique.md](docs/notes-migration-historique.md). Elles reflètent un état et des hypothèses historiques du code et **ne constituent pas nécessairement la description actuelle du modèle de données**.
 
+## Responsabilité du développement
+
+**Responsable du développement de FLEETRA V1 : Patrick Blondy BIKA SAM.**
+
+J'ai assuré la responsabilité du développement de l'ensemble de l'ancienne plateforme FLEETRA, couvrant les trois composants complémentaires : **backoffice interne (ProxymTrackingWeb)**, **portail partenaires (PartenaireTrackingWeb)** et **service Node.js de synchronisation GPS et alertes (WebhookTempsReelTracking)**.
+
+Cette responsabilité porte sur la réalisation technique globale et la cohérence des composants. Elle ne signifie pas nécessairement que chaque ligne de code a été écrite personnellement et n'affecte pas les droits de propriété intellectuelle du produit.
+
 ## Périmètre et confidentialité
 
-Ce dépôt fait partie d'un produit professionnel développé en équipe. Les fonctionnalités de l'application ne doivent pas toutes être attribuées à un seul développeur. Les exemples publics, captures et études de cas doivent être validés et anonymisés avant diffusion.
+Produit professionnel : les exemples publics, captures et études de cas doivent être autorisés et anonymisés avant diffusion. Ne pas exposer de secrets, données clients ou paramètres de production.
 
 **Cette application appartient à l'ancienne génération FLEETRA V1, distincte de la nouvelle plateforme.**
