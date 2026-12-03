@@ -1,183 +1,82 @@
-================================================================================
-NOTE DE MIGRATION FUTURE — Dashboard Partenaire
-Proxym / Fleetra — Architecture actuelle : users + partner_id (relation récursive)
-================================================================================
+# FLEETRA V1 — Portail partenaires
 
-Cette note identifie les points qui poseront problème lors d'une future migration
-vers une architecture multi-tenant propre avec un modèle Partner dédié.
-Aucun changement n'est demandé maintenant.
+> **Composant de l'ancienne plateforme FLEETRA.** Ce dépôt correspond à l'espace web destiné aux partenaires et à leurs équipes. Il est complémentaire du backoffice interne et du service de synchronisation des événements GPS.
 
---------------------------------------------------------------------------------
-1. POINTS DE RUPTURE FUTURS (à garder en tête)
---------------------------------------------------------------------------------
+## Vue d'ensemble
 
-A. La relation récursive users.partner_id
-   ─────────────────────────────────────
-   Actuellement :
-     - partenaire = User avec partner_id = NULL
-     - chauffeur  = User avec partner_id = id_partenaire
+FLEETRA V1 organise le suivi des véhicules entre un **backoffice interne** et des **espaces partenaires**. Le portail partenaire regroupe les outils de supervision et de gestion opérationnelle d'une flotte selon les droits accordés à ses utilisateurs.
 
-   Problème futur :
-     - Un User partenaire et un User chauffeur partagent le même modèle et la
-       même table. Il n'y a pas de contrainte forte pour distinguer les deux.
-     - La logique métier est dispersée dans le code (->where('partner_id', null)
-       ou ->where('partner_id', $id)).
-     - Si un futur "partenaire" a lui-même un partner_id (ex: sous-partenaire),
-       la logique casse.
+Ce dépôt contient l'application Laravel du **portail partenaires** : tableaux de bord, véhicules, chauffeurs, affectations, alertes, trajets, commandes GPS et fonctions de gestion de contrats.
 
-   Préparation recommandée (sans casser l'existant) :
-     - Ajouter un scope User::scopePartners() et User::scopeDrivers($partnerId)
-       pour centraliser le filtre au niveau du modèle User.
-     - Cela permettra de faire la migration sans chercher tous les ->where('partner_id').
+## Écosystème FLEETRA V1
 
-   Exemple à ajouter dans User.php (inoffensif maintenant) :
-     public function scopePartners(Builder $query): Builder {
-         return $query->whereNull('partner_id');
-     }
-     public function scopeDriversOf(Builder $query, int $partnerId): Builder {
-         return $query->where('partner_id', $partnerId);
-     }
+| Composant | Rôle | Dépôt |
+| --- | --- | --- |
+| **Backoffice interne** | Supervision et administration transversale | [ProxymTrackingWeb](https://github.com/Blondy99-Ing/ProxymTrackingWeb) |
+| **Portail partenaires** (ce dépôt) | Gestion opérationnelle et suivi côté partenaire | [PartenaireTrackingWeb](https://github.com/Blondy99-Ing/PartenaireTrackingWeb) |
+| **Service de synchronisation** | Transmission quasi temps réel des positions et alertes | [WebhookTempsReelTracking](https://github.com/Blondy99-Ing/WebhookTempsReelTracking) |
 
+## Fonctionnalités identifiées
 
-B. DashboardCacheService — clés Redis dash:p:{userId}:*
-   ─────────────────────────────────────────────────────
-   Actuellement : {userId} = auth()->id() du partenaire (un User)
+- **Dashboard partenaire** : informations de flotte, statistiques et alertes.
+- **Tracking GPS** : positions, consultation des trajets et rejeu de parcours.
+- **Gestion des véhicules et chauffeurs** : associations, affectations et historique des opérations.
+- **Gestion des accès** : utilisateurs, rôles, permissions et restriction des actions sensibles.
+- **Commandes et contrôle GPS** : opérations sur les véhicules, suivi des commandes et historiques.
+- **Gestion des contrats et recouvrement** : contrats lease, opérations de paiement et règles métier associées.
+- **Synchronisation** : réception des lots de positions et d'alertes pour actualiser les informations disponibles au partenaire.
 
-   Problème futur :
-     - Si le modèle Partner est créé avec ses propres IDs, les clés Redis
-       devront changer de dash:p:{userId} vers dash:p:{partnerId}.
-     - Les caches existants deviendront orphelins.
+Les fonctionnalités correspondent aux contrôleurs, services, modèles et routes inspectés ; elles ne constituent pas une garantie de disponibilité sur chaque installation.
 
-   Préparation recommandée :
-     - Ne pas changer maintenant.
-     - Lors de la migration : créer une commande artisan de flush sélectif
-       et migrer les clés en one-shot.
+## Stack technique
 
+- **Backend :** PHP, Laravel.
+- **Frontend :** Blade, JavaScript, Tailwind CSS.
+- **Données :** MySQL, Redis.
+- **Intégrations :** API REST, webhooks HTTP, mécanismes de flux SSE et services GPS.
+- **Contrôle d'accès :** middleware, permissions et authentification définis côté Laravel.
 
-C. AssociationUserVoiture — user_id = id du partenaire (User)
-   ────────────────────────────────────────────────────────────
-   Actuellement : user_id référence users.id (le partenaire)
+## Comment le portail reçoit les mises à jour GPS
 
-   Problème futur :
-     - Si Partner devient un modèle séparé, cette clé devra devenir partner_id
-       et pointer vers partners.id.
-
-   Préparation recommandée :
-     - Ajouter une colonne partner_id nullable à AssociationUserVoiture
-       (en parallèle de user_id, en double pendant la transition).
-     - Remplir partner_id lors de la création du modèle Partner via migration.
-
-
-D. TrackingWebhookController — partnerIdsFromVoitureIds / partnerIdsFromMacs
-   ──────────────────────────────────────────────────────────────────────────
-   Ces méthodes lisent AssociationUserVoiture.user_id et supposent que c'est
-   un partenaire. Si des chauffeurs ont aussi des entrées dans cette table,
-   cela cassera le routing.
-
-   Préparation recommandée :
-     - Ajouter un WHERE sur users.partner_id IS NULL lors de la résolution
-       pour garantir qu'on remonte bien vers un partenaire.
-     - Cela peut être fait maintenant sans casser quoi que ce soit.
-
-   Code à ajouter dans partnerIdsFromVoitureIds() (sûr maintenant) :
-     return AssociationUserVoiture::query()
-         ->whereIn('voiture_id', $voitureIds)
-         ->join('users', 'users.id', '=', 'association_user_voitures.user_id')
-         ->whereNull('users.partner_id')   // garantit que c'est bien un partenaire
-         ->pluck('association_user_voitures.user_id')
-         ->map(fn ($x) => (int) $x)
-         ->unique()
-         ->values()
-         ->all();
-
-
---------------------------------------------------------------------------------
-2. AMÉLIORATIONS COMPATIBLES (peuvent être faites maintenant, sans casser)
---------------------------------------------------------------------------------
-
-A. Scopes User — centraliser les filtres partenaire/chauffeur
-   (voir section 1.A ci-dessus)
-
-B. WHERE users.partner_id IS NULL dans le Webhook
-   (voir section 1.D ci-dessus)
-   Évite qu'un chauffeur ayant malencontreusement une entrée dans
-   association_user_voitures déclenche une mise à jour de cache partenaire.
-
-C. TTL différencié par type de données
-   Actuellement ttlFleet = ttlVehicleIds = 600s. Considérer :
-     - ttlVehicleIds : 60s (données critiques pour le filtrage)
-     - ttlFleet hash : 600s (données de position, reconstruites souvent)
-     - ttlStats : 900s (données agrégées, moins critiques)
-
-D. Index MySQL manquant (à vérifier)
-   La requête MAX(id) GROUP BY mac_id_gps dans rebuildFleet() peut être lente
-   sur une grande table locations sans index sur mac_id_gps.
-   Vérifier : SHOW INDEX FROM locations;
-   Ajouter si manquant : ALTER TABLE locations ADD INDEX idx_mac_id_gps (mac_id_gps);
-   Et : ALTER TABLE locations ADD INDEX idx_mac_id_created (mac_id_gps, id);
-
-E. Logging structuré des accès partenaire
-   Ajouter un log dans dashboardStream() au démarrage :
-     logger()->info('[SSE] partner connected', ['partner_id' => $partnerId, 'ip' => request()->ip()]);
-   Utile pour le monitoring et le debugging en production.
-
-
---------------------------------------------------------------------------------
-3. CHEMIN DE MIGRATION VERS MODÈLE PARTNER (futur, quand vous serez prêts)
---------------------------------------------------------------------------------
-
-Étape 1 : Créer la table partners avec les colonnes nécessaires (name, slug, etc.)
-Étape 2 : Pour chaque User partenaire (partner_id IS NULL), créer un Partner
-          et stocker owner_user_id = user.id
-Étape 3 : Ajouter partner_id en double dans AssociationUserVoiture et AssociationChauffeurVoiturePartner
-Étape 4 : Faire pointer DashboardCacheService sur partner.id plutôt que user.id
-          (changer $partnerId = auth()->id() par $partnerId = auth()->user()->ownedPartner()->id)
-Étape 5 : Migrer les clés Redis en one-shot (flush + rebuild)
-Étape 6 : Supprimer les anciennes colonnes user_id dans les tables d'association
-
-Cette migration peut se faire progressivement sans downtime.
-
-================================================================================
-
-
-
-
-
-
-# Patch backend contrats + sous-contrats + règles de coupure
-
-## Fichiers inclus
-
-- `app/Http/Controllers/Leases/ContratLeaseController.php`
-- `app/Services/Leases/PartnerLeaseApiService.php`
-- `app/Services/Leases/LeaseContractLinkService.php`
-- `app/Services/Leases/LeaseCutoffRuleService.php`
-- `routes/web_additions.txt`
-
-## Rôle
-
-Ce patch connecte la console contrats à l'API recouvrement actuelle :
-
-- `POST /api/v1/contrats/` avec `type_contrat`, `vin`, `specificites`, `sous_contrats` ;
-- `GET /api/v1/contrats/` avec filtres ;
-- `PUT /api/v1/contrats/{id}/` pour modifier un contrat ou sous-contrat ;
-- `DELETE /api/v1/contrats/{id}/` pour supprimer ;
-- `GET /api/v1/type-contrats/` pour récupérer les types réels.
-
-Les règles de coupure restent côté Tracking :
-
-- `lease_cutoff_rules`
-- `lease_cutoff_rule_contract_types`
-- `lease_contract_links`
-
-## Après copie
-
-```bash
-php artisan optimize:clear
-composer dump-autoload
-php -l app/Http/Controllers/Leases/ContratLeaseController.php
-php -l app/Services/Leases/PartnerLeaseApiService.php
-php -l app/Services/Leases/LeaseContractLinkService.php
-php -l app/Services/Leases/LeaseCutoffRuleService.php
-php artisan route:list
+```text
+Base de données GPS
+       |
+       v
+WebhookTempsReelTracking (Node.js)
+       |
+       | lots de positions / alertes
+       v
+TrackingWebhookController (Laravel)
+       |
+       | identification des partenaires concernés
+       v
+DashboardCacheService
+       |
+       v
+Redis et données du portail partenaire
+       |
+       v
+Dashboard et vues de suivi
 ```
+
+Le service Node.js transmet notamment les événements `location.batch` et `alert.batch`. Le contrôleur Laravel associe les données aux partenaires concernés, puis actualise les caches de flotte et d'alertes.
+
+L'application conserve une logique d'accès et de cache **scopée par partenaire**. La nature exacte de l'isolation de données dépend des modèles et de la version en place ; cette génération ne doit pas être décrite comme une architecture « une base de données dédiée par partenaire » sans vérification.
+
+## Repères dans le dépôt
+
+- [TrackingWebhookController.php](app/Http/Controllers/Webhooks/TrackingWebhookController.php) — intégration des événements GPS.
+- [DashboardCacheService.php](app/Services/DashboardCacheService.php) — données de dashboard et cache Redis par partenaire.
+- [routes/web.php](routes/web.php) — parcours métier, permissions et pages.
+- [routes/api.php](routes/api.php) — API, authentification et webhooks.
+- [Documentation de la gestion des contrats](README_MODULE_LEASE_CUTOFF.md) — règles et opérations spécifiques.
+
+### Notes techniques historiques
+
+Les anciennes notes de migration du dashboard partenaire ont été conservées dans [docs/notes-migration-historique.md](docs/notes-migration-historique.md). Elles reflètent un état et des hypothèses historiques du code et **ne constituent pas nécessairement la description actuelle du modèle de données**.
+
+## Périmètre et confidentialité
+
+Ce dépôt fait partie d'un produit professionnel développé en équipe. Les fonctionnalités de l'application ne doivent pas toutes être attribuées à un seul développeur. Les exemples publics, captures et études de cas doivent être validés et anonymisés avant diffusion.
+
+**Cette application appartient à l'ancienne génération FLEETRA V1, distincte de la nouvelle plateforme.**
