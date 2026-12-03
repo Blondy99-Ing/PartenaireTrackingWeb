@@ -83,6 +83,35 @@ J'ai assuré la responsabilité du développement de l'ensemble de l'ancienne pl
 
 Cette responsabilité porte sur la réalisation technique globale et la cohérence des composants. Elle ne signifie pas nécessairement que chaque ligne de code a été écrite personnellement et n'affecte pas les droits de propriété intellectuelle du produit.
 
+## Service métier connecté : recouvrement
+
+Le portail partenaire communique également avec une **API Django REST Framework dédiée au recouvrement**, hébergée dans un dépôt séparé : [Proxymobility01/recouvrement](https://github.com/Proxymobility01/recouvrement).
+
+Cette API assure la gestion financière des opérations : **contrats et sous-contrats, échéances (leases), paiements espèces et Mobile Money, règles de génération, pénalités et statistiques**. Elle utilise notamment PostgreSQL, Redis, Keycloak et Django Q2.
+
+### Intégration vérifiée dans le code
+
+| Composant Laravel | Rôle de l'intégration |
+| --- | --- |
+| [PartnerLeaseApiService.php](app/Services/Leases/PartnerLeaseApiService.php) | Consultation et gestion des contrats, échéances et paiements via l'API Recouvrement |
+| [LeaseApiClientService.php](app/Services/Leases/LeaseApiClientService.php) | Lecture des contrats et impayés, notamment pour les règles de coupure liées aux échéances |
+| [RecouvrementDriverApiService.php](app/Services/Recouvrement/RecouvrementDriverApiService.php) | Synchronisation des opérations de création, modification et suppression de chauffeurs |
+
+```text
+Portail partenaire FLEETRA (Laravel)
+             |
+             | requêtes API REST avec jetons Keycloak
+             v
+Service Recouvrement (Django REST Framework)
+             |
+             +-- Contrats et sous-contrats
+             +-- Échéances / règles de génération
+             +-- Paiements espèces et Mobile Money
+             +-- Pénalités, impayés, statistiques
+```
+
+**Distinction architecturale :** le service de synchronisation GPS/alertes et le service de recouvrement sont deux intégrations différentes. Le premier alimente le suivi opérationnel ; le second porte les règles financières et les échéances. Les versions et étapes de déploiement de ces composants peuvent différer ; leur présence dans l'écosystème ne prouve pas qu'ils ont tous été livrés simultanément lors de la première mise en service de FLEETRA V1.
+
 ## Périmètre et confidentialité
 
 Produit professionnel : les exemples publics, captures et études de cas doivent être autorisés et anonymisés avant diffusion. Ne pas exposer de secrets, données clients ou paramètres de production.
