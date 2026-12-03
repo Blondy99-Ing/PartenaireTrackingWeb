@@ -8,6 +8,10 @@ FLEETRA V1 organise le suivi des véhicules entre un **backoffice interne** et d
 
 Ce dépôt contient l'application Laravel du **portail partenaires** : tableaux de bord, véhicules, chauffeurs, affectations, alertes, trajets, commandes GPS et fonctions de gestion de contrats.
 
+### Fonctionnalité distinctive : recouvrement et coupure moteur
+
+Le portail intègre un parcours métier allant de la **consultation des contrats et échéances de leasing** à la **gestion des règles de coupure moteur pour impayé**, en s'appuyant sur le système GPS. Le moteur d'intégration Laravel se distingue du service financier Django, développé par une autre équipe. Voir [Automatisation des coupures moteur en cas d'impayé](#automatisation-des-coupures-moteur-en-cas-dimpayé) pour les classes et les limites vérifiées.
+
 ## Écosystème FLEETRA — composants liés
 
 | Composant | Rôle | Dépôt |
