@@ -86,9 +86,7 @@ Les anciennes notes de migration du dashboard partenaire ont été conservées d
 
 J'ai assuré la responsabilité du développement de l'ensemble de l'ancienne plateforme FLEETRA, couvrant les trois composants complémentaires : **backoffice interne (ProxymTrackingWeb)**, **portail partenaires (PartenaireTrackingWeb)** et **service Node.js de synchronisation GPS et alertes (WebhookTempsReelTracking)**.
 
-Cette responsabilité porte sur la réalisation technique globale et la cohérence des composants. Elle ne signifie pas nécessairement que chaque ligne de code a été écrite personnellement et n'affecte pas les droits de propriété intellectuelle du produit.
-
-**Concernant le service de recouvrement (Django) :** j'ai **participé à sa conception** et **assuré son intégration avec l'ancienne plateforme FLEETRA**, principalement via le portail partenaire et ses échanges API. **Je n'ai pas développé le service de recouvrement lui-même.** Celui-ci est un composant distinct, réalisé par d'autres développeurs. Ma responsabilité du développement global de FLEETRA V1 mentionnée ci-dessus concerne les trois composants FLEETRA (backoffice, portail partenaire et synchronisation GPS), **pas** le code source du service de recouvrement.
+J'ai participé à la conception du service de recouvrement et assuré son intégration au portail partenaires. Le service Django est développé par une autre équipe.
 
 ## Service métier connecté : recouvrement
 
@@ -96,7 +94,7 @@ Le portail partenaire, dont j'ai réalisé l'intégration avec le service de rec
 
 Cette API assure la gestion financière des opérations : **contrats et sous-contrats, échéances (leases), paiements espèces et Mobile Money, règles de génération, pénalités et statistiques**. Elle utilise notamment PostgreSQL, Redis, Keycloak et Django Q2.
 
-### Intégration vérifiée dans le code
+### Intégration API
 
 | Composant Laravel | Rôle de l'intégration |
 | --- | --- |
@@ -117,8 +115,6 @@ Service Recouvrement (Django REST Framework)
              +-- Pénalités, impayés, statistiques
 ```
 
-**Distinction architecturale :** le service de synchronisation GPS/alertes et le service de recouvrement sont deux intégrations différentes. Le premier alimente le suivi opérationnel ; le second porte les règles financières et les échéances. Les versions et étapes de déploiement de ces composants peuvent différer ; leur présence dans l'écosystème ne prouve pas qu'ils ont tous été livrés simultanément lors de la première mise en service de FLEETRA V1.
-
 ## Automatisation des coupures moteur en cas d'impayé
 
 L'espace partenaire ne se limite pas à afficher les paiements : il comprend une **intégration métier entre recouvrement et contrôle GPS**, visant à déclencher ou gérer les coupures moteur selon les règles associées aux échéances de leasing.
@@ -130,8 +126,6 @@ L'espace partenaire ne se limite pas à afficher les paiements : il comprend une
 3. **Règles d'exécution :** la plateforme associe les contrats aux véhicules et aux règles de coupure ; les modules historiques `LeaseCutoff*` assurent la préparation et le suivi des opérations.
 4. **Exécution et suivi :** la commande est transmise via les mécanismes GPS appropriés à cette génération, avec traçabilité des actions, traitements en attente et prise en compte des retours.
 5. **Réconciliation après paiement :** [`PartnerLeaseApiService.php`](app/Services/Leases/PartnerLeaseApiService.php) intègre les opérations sur contrats, paiements et échéances, ainsi que l'annulation de coupures en attente lors des paiements dans les parcours concernés.
-
-**Garde-fous métier à garantir :** contrôle du statut de paiement le plus récent, exemptions/pardons, prévention des commandes en double, traitement des indisponibilités API/GPS, permissions, journalisation et procédures de remise en service. Ces exigences ne signifient pas qu'elles sont toutes exhaustivement validées par des tests.
 
 Le moteur historique Laravel de FLEETRA V1 doit être distingué de **l'implémentation NestJS** de FLEETRA V2 : les deux générations ne partagent pas nécessairement les mêmes files, planificateurs ni paramètres d'activation.
 
