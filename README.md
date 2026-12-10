@@ -82,7 +82,7 @@ Les anciennes notes de migration du dashboard partenaire ont été conservées d
 
 ## Responsabilité du développement
 
-**Responsable du développement de FLEETRA V1 : Patrick Blondy BIKA SAM.**
+**Mon rôle : responsable du développement de FLEETRA V1.**
 
 J'ai assuré la responsabilité du développement de l'ensemble de l'ancienne plateforme FLEETRA, couvrant les trois composants complémentaires : **backoffice interne (ProxymTrackingWeb)**, **portail partenaires (PartenaireTrackingWeb)** et **service Node.js de synchronisation GPS et alertes (WebhookTempsReelTracking)**.
 
@@ -125,7 +125,7 @@ L'espace partenaire ne se limite pas à afficher les paiements : il comprend une
 
 ### Chaîne fonctionnelle
 
-1. **Données financières de référence :** l'API Django Recouvrement expose les contrats, échéances et paiements. Cette API est développée par une autre équipe ; Patrick Blondy BIKA SAM a participé à sa conception et **réalisé son intégration à l'ancienne FLEETRA**.
+1. **Données financières de référence :** l'API Django Recouvrement expose les contrats, échéances et paiements. Cette API est développée par une autre équipe ; j'ai participé à sa conception et **réalisé son intégration à l'ancienne FLEETRA**.
 2. **Identification des impayés :** [`LeaseApiClientService.php`](app/Services/Leases/LeaseApiClientService.php) interroge notamment les échéances au statut `NON_PAYE`, filtrées par date, et valide les données reçues.
 3. **Règles d'exécution :** la plateforme associe les contrats aux véhicules et aux règles de coupure ; les modules historiques `LeaseCutoff*` assurent la préparation et le suivi des opérations.
 4. **Exécution et suivi :** la commande est transmise via les mécanismes GPS appropriés à cette génération, avec traçabilité des actions, traitements en attente et prise en compte des retours.
